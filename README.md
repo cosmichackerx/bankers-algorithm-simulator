@@ -24,9 +24,12 @@ Sibling projects in the same OS Simulator suite:
   - **Interactive Pipeline Canvas**: 8 draggable node cards with curved Bézier wires, pan/zoom, `Fit`, and `Reset Layout`.
 - **Synchronized Code + Live Inline Values**:
   - **Simple (Pseudocode)**, **C++**, **Python**, and **JavaScript** tabs with Python Tutor-style `→` runtime badges, `Values: On / Off` toggle, and one-click copy.
-- **Standalone C++17 Implementation (`cpp/bankers.cpp`)**:
-  - Zero external dependencies and lab-exam friendly (`using namespace std;`, `char[]` / `const char*` + `snprintf()`, and direct `cout` printing — no `std::string` or `std::ostringstream`).
-  - Includes Safety Algorithm trace, Resource-Request Algorithm with rollback, backtracking All Safe Sequences enumerator, Classic Silberschatz preset, and interactive custom matrix input.
+- **GUI Interface (In-Browser C++ Console)**:
+  - Interactive compiler-style tab: switch between **`cpp/bankers_simple.cpp`** (concise beginner version) and **`cpp/bankers.cpp`** (full menu-driven lab version).
+  - Edit raw `stdin` values directly (or click **Sync from Matrices** / preset buttons), press **▶ Run C++** (or `Ctrl+Enter`), and inspect exact terminal-style `stdout` output offline with zero backend.
+- **Standalone C++17 Implementations**:
+  - **`cpp/bankers_simple.cpp`**: Concise beginner-friendly Safety Algorithm using `using namespace std;`, `vector`, and direct `cout`.
+  - **`cpp/bankers.cpp`**: Zero-dependency lab-exam friendly implementation (`using namespace std;`, `char[]` / `const char*` + `snprintf()`, and direct `cout` printing — no `std::string` or `std::ostringstream`) covering Safety Algorithm trace, Resource-Request with rollback, backtracking All Safe Sequences, Classic Silberschatz preset, and custom input.
 - **Editable Matrices, Presets & Theme**:
   - Resize processes `n` (2–6) and resource types `m` (2–4: `A–D`), edit any cell directly, load 6 built-in presets or generate random systems, and toggle Light / Dark mode (follows OS preference by default).
 
@@ -37,6 +40,7 @@ bankers-algorithm-simulator/
 ├── index.html
 ├── README.md
 ├── cpp/
+│   ├── bankers_simple.cpp      # Concise beginner-friendly Safety Algorithm C++ example
 │   └── bankers.cpp             # Complete standalone C++17 CLI implementation
 ├── css/
 │   ├── base.css                # Indigo theme tokens, dark-mode toggle, layout, controls
@@ -71,9 +75,14 @@ Open `index.html` directly in any modern browser, or deploy directly with GitHub
 - `←` / `→`: Previous / Next step
 - `R`: Reset to Step 0
 
-## Compiling & Running the C++17 Implementation
+## Compiling & Running the C++17 Implementations
 
 ```bash
+# Simple concise version
+g++ -std=c++17 -O2 -Wall -Wextra cpp/bankers_simple.cpp -o bankers_simple
+./bankers_simple
+
+# Full menu-driven version (Safety + Resource-Request w/ rollback + All Safe Sequences)
 g++ -std=c++17 -O2 -Wall -Wextra cpp/bankers.cpp -o bankers
 ./bankers
 ```

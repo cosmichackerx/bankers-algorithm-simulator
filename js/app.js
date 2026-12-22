@@ -30,6 +30,7 @@
   var simView = $('sim-view');
   var seqView = $('sequences-view');
   var pipelineView = $('pipeline-view');
+  var guiView = $('gui-view');
   var helpView = $('help-view');
 
   var procCountSel = $('proc-count');
@@ -106,7 +107,7 @@
   }
 
   function activeAlgo() {
-    if (tabMode === 'pipeline' || tabMode === 'sequences' || tabMode === 'help') return lastSimAlgo;
+    if (tabMode === 'pipeline' || tabMode === 'sequences' || tabMode === 'gui' || tabMode === 'help') return lastSimAlgo;
     return tabMode;
   }
 
@@ -543,6 +544,7 @@
       simView.hidden = true;
       seqView.hidden = true;
       pipelineView.hidden = true;
+      guiView.hidden = true;
       helpView.hidden = true;
       if (flowDiagram) flowDiagram.setActive(false);
       if (stateDiagram) stateDiagram.setActive(false);
@@ -550,6 +552,14 @@
 
       if (tabMode === 'help') {
         helpView.hidden = false;
+      } else if (tabMode === 'gui') {
+        guiView.hidden = false;
+        renderGuiSource();
+        if (!guiInitialized) {
+          guiInitialized = true;
+          guiStdin.value = BankerGuiConsole.fmtStateToStdin(state);
+          runGuiConsole();
+        }
       } else if (tabMode === 'sequences') {
         seqView.hidden = false;
         renderSequences();
@@ -689,8 +699,8 @@
       });
       flowMount.hidden = flowMode !== 'flow';
       state5Mount.hidden = flowMode !== 'state5';
-      if (flowDiagram) flowDiagram.setActive(tabMode !== 'pipeline' && tabMode !== 'help' && tabMode !== 'sequences' && flowMode === 'flow');
-      if (stateDiagram) stateDiagram.setActive(tabMode !== 'pipeline' && tabMode !== 'help' && tabMode !== 'sequences' && flowMode === 'state5');
+      if (flowDiagram) flowDiagram.setActive(tabMode !== 'pipeline' && tabMode !== 'help' && tabMode !== 'sequences' && tabMode !== 'gui' && flowMode === 'flow');
+      if (stateDiagram) stateDiagram.setActive(tabMode !== 'pipeline' && tabMode !== 'help' && tabMode !== 'sequences' && tabMode !== 'gui' && flowMode === 'state5');
     });
   });
 
@@ -744,9 +754,133 @@
       copyText('g++ -std=c++17 -O2 -Wall -Wextra cpp/bankers.cpp -o bankers && ./bankers', btnCopyCmd, 'Copy Compile Command');
     });
   }
+  var btnCopySimpleCmd = $('btn-copy-simple-cmd');
+  if (btnCopySimpleCmd) {
+    btnCopySimpleCmd.addEventListener('click', function () {
+      copyText('g++ -std=c++17 -O2 -Wall -Wextra cpp/bankers_simple.cpp -o bankers_simple && ./bankers_simple', btnCopySimpleCmd, 'Copy Compile Command');
+    });
+  }
+
+  /* Interactive C++ GUI Interface / Console */
+  var guiInitialized = false;
+  var guiProgSel = $('gui-prog-sel');
+  var guiStdin = $('gui-stdin');
+  var guiFullOpts = $('gui-full-opts');
+  var guiReqChk = $('gui-req-chk');
+  var guiReqPid = $('gui-req-pid');
+  var guiReqVec = $('gui-req-vec');
+  var guiAllChk = $('gui-all-chk');
+  var guiFileLabel = $('gui-file-label');
+  var guiDlSrc = $('gui-dl-src');
+  var guiCopySrc = $('gui-copy-src');
+  var guiSrcBody = $('gui-src-body');
+  var guiTermCmd = $('gui-term-cmd');
+  var guiExitBadge = $('gui-exit-badge');
+  var guiTimeBadge = $('gui-time-badge');
+  var guiTermOut = $('gui-term-out');
+  var fullCppCache = null;
+
+  function renderCodeLinesInto(targetEl, srcText) {
+    var lines = String(srcText || '').split('\n');
+    targetEl.innerHTML = lines.map(function (line, i) {
+      return '<span class="c-line"><span class="c-ln">' + (i + 1) + '</span><span class="c-code">' + highlightLine(line, 'cpp') + '</span></span>';
+    }).join('');
+  }
+
+  function renderGuiSource() {
+    var prog = guiProgSel.value;
+    guiFullOpts.hidden = prog !== 'full';
+    if (prog === 'simple') {
+      guiFileLabel.textContent = 'cpp/bankers_simple.cpp';
+      guiDlSrc.href = 'cpp/bankers_simple.cpp';
+      guiDlSrc.download = 'bankers_simple.cpp';
+      guiTermCmd.textContent = '$ g++ -std=c++17 cpp/bankers_simple.cpp -o bankers_simple && ./bankers_simple';
+      renderCodeLinesInto(guiSrcBody, BankerGuiConsole.SIMPLE_CPP_SRC);
+    } else {
+      guiFileLabel.textContent = 'cpp/bankers.cpp';
+      guiDlSrc.href = 'cpp/bankers.cpp';
+      guiDlSrc.download = 'bankers.cpp';
+      guiTermCmd.textContent = '$ g++ -std=c++17 cpp/bankers.cpp -o bankers && ./bankers';
+      if (fullCppCache !== null) {
+        renderCodeLinesInto(guiSrcBody, fullCppCache);
+      } else {
+        guiSrcBody.textContent = 'Loading cpp/bankers.cpp preview...';
+        fetch('cpp/bankers.cpp')
+          .then(function (r) { return r.ok ? r.text() : Promise.reject(); })
+          .then(function (txt) {
+            fullCppCache = txt;
+            if (guiProgSel.value === 'full') renderCodeLinesInto(guiSrcBody, txt);
+          })
+          .catch(function () {
+            guiSrcBody.textContent = 'Preview unavailable over file://. Click "Download .cpp" or open cpp/bankers.cpp directly — the Run button works 100% offline!';
+          });
+      }
+    }
+  }
+
+  function runGuiConsole() {
+    var t0 = performance.now();
+    var res = guiProgSel.value === 'full'
+      ? BankerGuiConsole.runFullConsole(guiStdin.value, guiReqChk.checked, guiReqPid.value, guiReqVec.value, guiAllChk.checked)
+      : BankerGuiConsole.runSimpleConsole(guiStdin.value);
+    var ms = (performance.now() - t0).toFixed(1);
+
+    guiTermOut.textContent = res.output;
+    guiTermOut.className = 'gui-term-out is-' + res.status;
+    guiExitBadge.className = 'gui-status-badge is-' + res.status;
+    guiExitBadge.textContent = res.status === 'safe' ? 'SAFE · exit 0' :
+                               res.status === 'unsafe' ? 'UNSAFE · exit 0' :
+                               res.status === 'invalid' ? 'INVALID · exit ' + res.exitCode :
+                               'exit ' + res.exitCode;
+    guiTimeBadge.textContent = ms + ' ms';
+  }
+
+  guiProgSel.addEventListener('change', function () {
+    renderGuiSource();
+    runGuiConsole();
+  });
+  $('gui-run-btn').addEventListener('click', runGuiConsole);
+  $('gui-clear-btn').addEventListener('click', function () {
+    guiTermOut.textContent = 'Output cleared. Click "▶ Run C++" to execute again.';
+    guiTermOut.className = 'gui-term-out';
+    guiExitBadge.className = 'gui-status-badge';
+    guiExitBadge.textContent = 'Ready';
+    guiTimeBadge.textContent = '0 ms';
+  });
+  $('gui-sync-btn').addEventListener('click', function () {
+    guiStdin.value = BankerGuiConsole.fmtStateToStdin(state);
+    guiReqPid.value = String(reqPid);
+    guiReqVec.value = reqVec.join(' ');
+    runGuiConsole();
+  });
+  $('gui-preset-safe').addEventListener('click', function () {
+    guiStdin.value = BankerGuiConsole.fmtStateToStdin(BankerSim.presets.textbook.state);
+    guiReqPid.value = '1'; guiReqVec.value = '1 0 2';
+    runGuiConsole();
+  });
+  $('gui-preset-unsafe').addEventListener('click', function () {
+    guiStdin.value = BankerGuiConsole.fmtStateToStdin(BankerSim.presets.unsafe_state.state);
+    guiReqPid.value = '0'; guiReqVec.value = '1 0 0';
+    runGuiConsole();
+  });
+  $('gui-preset-4res').addEventListener('click', function () {
+    guiStdin.value = BankerGuiConsole.fmtStateToStdin(BankerSim.presets.four_res.state);
+    guiReqPid.value = '1'; guiReqVec.value = '0 4 2 0';
+    runGuiConsole();
+  });
+  guiCopySrc.addEventListener('click', function () {
+    var txt = guiProgSel.value === 'simple' ? BankerGuiConsole.SIMPLE_CPP_SRC : (fullCppCache || '');
+    if (txt) copyText(txt, guiCopySrc, 'Copy Code');
+  });
+  guiStdin.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      runGuiConsole();
+    }
+  });
 
   document.addEventListener('keydown', function (e) {
-    if (tabMode === 'help' || tabMode === 'sequences') return;
+    if (tabMode === 'help' || tabMode === 'sequences' || tabMode === 'gui') return;
     var tag = document.activeElement && document.activeElement.tagName;
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
     if (e.code === 'Space') { e.preventDefault(); if (timer) stopPlay(); else startPlay(); }

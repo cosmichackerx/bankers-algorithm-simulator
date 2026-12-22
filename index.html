@@ -29,9 +29,10 @@
   <script src="js/code/safety-code.js" defer></script>
   <script src="js/code/request-code.js" defer></script>
 
-  <!-- UI presenter & live inline code values -->
+  <!-- UI presenter, live inline code values & C++ GUI console -->
   <script src="js/ui/step-presenter.js" defer></script>
   <script src="js/ui/code-values.js" defer></script>
+  <script src="js/ui/gui-console.js" defer></script>
 
   <!-- Visual diagrams -->
   <script src="js/visuals/flow-diagram.js" defer></script>
@@ -57,6 +58,7 @@
         <button type="button" role="tab" id="tab-request" class="tab" data-mode="request" aria-selected="false" tabindex="-1">Resource Request</button>
         <button type="button" role="tab" id="tab-sequences" class="tab" data-mode="sequences" aria-selected="false" tabindex="-1">All Safe Sequences</button>
         <button type="button" role="tab" id="tab-pipeline" class="tab" data-mode="pipeline" aria-selected="false" tabindex="-1">Pipeline</button>
+        <button type="button" role="tab" id="tab-gui" class="tab" data-mode="gui" aria-selected="false" tabindex="-1">GUI Interface</button>
         <button type="button" role="tab" id="tab-help" class="tab" data-mode="help" aria-selected="false" tabindex="-1">Formulas &amp; C++</button>
       </nav>
 
@@ -314,12 +316,116 @@
       </div>
     </section>
 
+    <!-- INTERACTIVE C++ GUI INTERFACE / COMPILER VIEW -->
+    <section id="gui-view" hidden>
+      <div class="panel-body">
+        <section class="card gui-topbar" aria-label="C++ console controls">
+          <div class="input-group">
+            <label class="inline-field">
+              <span>Program</span>
+              <select id="gui-prog-sel" class="preset-select" aria-label="Choose C++ program to run">
+                <option value="simple">Simple C++ (bankers_simple.cpp)</option>
+                <option value="full">Full C++ Lab (bankers.cpp)</option>
+              </select>
+            </label>
+            <button type="button" class="btn btn-soft" id="gui-sync-btn" title="Copy current matrices from the simulator tabs into stdin">Sync from Matrices</button>
+            <button type="button" class="btn btn-soft" id="gui-preset-safe">Textbook 5×3</button>
+            <button type="button" class="btn btn-soft" id="gui-preset-unsafe">Unsafe 4×3</button>
+            <button type="button" class="btn btn-soft" id="gui-preset-4res">4-Res 5×4</button>
+          </div>
+          <div class="input-group">
+            <button type="button" class="btn btn-ok" id="gui-run-btn">▶ Run C++</button>
+            <button type="button" class="btn btn-ghost" id="gui-clear-btn">Clear</button>
+          </div>
+        </section>
+
+        <div class="gui-grid">
+          <!-- LEFT: Stdin Input + Source Code Preview -->
+          <div class="gui-col">
+            <section class="card gui-input-card" aria-label="Standard input editor">
+              <div class="mini-head">
+                <h3>Input (<code>stdin</code>)</h3>
+                <span class="muted">Format: <code>n m</code> → Allocation → Max → Available · <code>Ctrl+Enter</code> to run</span>
+              </div>
+              <textarea id="gui-stdin" class="gui-stdin" rows="11" spellcheck="false" aria-label="Standard input values for the C++ program"></textarea>
+
+              <div class="gui-full-opts" id="gui-full-opts" hidden>
+                <label class="gui-chk">
+                  <input type="checkbox" id="gui-req-chk">
+                  <span>Include Resource Request</span>
+                </label>
+                <label class="inline-field">
+                  <span>PID</span>
+                  <input type="number" id="gui-req-pid" class="req-num" min="0" max="9" value="1" aria-label="Requesting process ID">
+                </label>
+                <label class="inline-field">
+                  <span>Request</span>
+                  <input type="text" id="gui-req-vec" class="gui-vec-in" value="1 0 2" placeholder="1 0 2" aria-label="Request vector separated by spaces">
+                </label>
+                <label class="gui-chk">
+                  <input type="checkbox" id="gui-all-chk">
+                  <span>List All Safe Sequences</span>
+                </label>
+              </div>
+            </section>
+
+            <section class="card code-card gui-src-card" aria-label="C++ source code preview">
+              <div class="code-top">
+                <span class="gui-file-label" id="gui-file-label">cpp/bankers_simple.cpp</span>
+                <div class="code-actions">
+                  <button type="button" id="gui-copy-src" class="copy-btn">Copy Code</button>
+                  <a id="gui-dl-src" class="copy-btn gui-dl-link" href="cpp/bankers_simple.cpp" download="bankers_simple.cpp">Download .cpp</a>
+                </div>
+              </div>
+              <pre class="code-pre gui-src-pre"><code id="gui-src-body"></code></pre>
+            </section>
+          </div>
+
+          <!-- RIGHT: Simulated Terminal Output (stdout) -->
+          <div class="gui-col">
+            <section class="card gui-term-card" aria-label="Compiler terminal output">
+              <div class="gui-term-head">
+                <div class="gui-term-cmd">
+                  <span class="gui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <code id="gui-term-cmd">$ g++ -std=c++17 cpp/bankers_simple.cpp -o bankers_simple &amp;&amp; ./bankers_simple</code>
+                </div>
+                <div class="gui-term-meta">
+                  <span class="gui-status-badge" id="gui-exit-badge">Ready</span>
+                  <span class="gui-time-badge" id="gui-time-badge">0 ms</span>
+                </div>
+              </div>
+              <pre class="gui-term-out" id="gui-term-out" aria-live="polite">Click "▶ Run C++" (or press Ctrl+Enter) to execute with your input values.</pre>
+              <div class="gui-term-foot">
+                <span>In-browser C++ simulator — runs exact matching logic offline (zero server needed). Download <code>.cpp</code> to compile natively with <code>g++</code>.</span>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- FORMULAS & STANDALONE C++ VIEW -->
     <section id="help-view" hidden>
       <div class="panel-body">
         <div class="card help-card">
-          <h2>Standalone C++17 Implementation (<code>cpp/bankers.cpp</code>)</h2>
-          <p class="muted">This repository ships a complete, dependency-free C++17 console implementation covering the Safety Algorithm, Resource-Request Algorithm (with rollback), and backtracking enumeration of all safe sequences.</p>
+          <h2>Simple C++ Example (<code>cpp/bankers_simple.cpp</code>)</h2>
+          <p class="muted">Clean, beginner-friendly Banker's Safety Algorithm implementation using <code>using namespace std;</code>, <code>vector</code>, and direct <code>cout</code> — ideal for OS Lab exams. Try it live in the <strong>GUI Interface</strong> tab!</p>
+          <div class="cpp-box">
+            <pre># Compile with GCC or Clang (C++17)
+g++ -std=c++17 -O2 -Wall -Wextra cpp/bankers_simple.cpp -o bankers_simple
+
+# Run
+./bankers_simple</pre>
+          </div>
+          <div style="margin-block-start:0.65rem; display:flex; flex-wrap:wrap; gap:0.5rem;">
+            <a class="btn btn-primary" href="cpp/bankers_simple.cpp" download="bankers_simple.cpp">Download cpp/bankers_simple.cpp</a>
+            <button type="button" class="btn btn-soft" id="btn-copy-simple-cmd">Copy Compile Command</button>
+          </div>
+        </div>
+
+        <div class="card help-card">
+          <h2>Full Standalone C++17 Implementation (<code>cpp/bankers.cpp</code>)</h2>
+          <p class="muted">Complete, dependency-free C++17 console implementation covering the Safety Algorithm, Resource-Request Algorithm (with rollback), and backtracking enumeration of all safe sequences — no <code>std::string</code> or <code>std::ostringstream</code>.</p>
           <div class="cpp-box">
             <pre># Compile with GCC or Clang (C++17)
 g++ -std=c++17 -O2 -Wall -Wextra cpp/bankers.cpp -o bankers

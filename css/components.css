@@ -555,3 +555,167 @@
   overflow-x: auto;
 }
 .cpp-box pre { margin: 0; line-height: 1.6; }
+
+/* GUI Interface / In-browser C++ Console */
+.gui-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 0.9rem;
+  padding: 0.62rem 0.85rem;
+}
+.gui-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: start;
+}
+@media (max-width: 980px) {
+  .gui-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.gui-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-inline-size: 0;
+}
+.gui-stdin {
+  inline-size: 100%;
+  resize: vertical;
+  padding: 0.65rem 0.78rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--soft);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.83rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.gui-stdin:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+.gui-full-opts {
+  margin-block-start: 0.6rem;
+  padding-block-start: 0.55rem;
+  border-block-start: 1px dashed var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0.85rem;
+}
+.gui-chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.79rem;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+}
+.gui-chk input { accent-color: var(--accent); }
+.gui-vec-in {
+  inline-size: 102px;
+  padding: 0.26rem 0.45rem;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--soft);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--text);
+}
+.gui-file-label {
+  font-family: var(--mono);
+  font-size: 0.77rem;
+  font-weight: 700;
+  color: #a5b4fc;
+}
+.gui-dl-link { text-decoration: none; display: inline-flex; align-items: center; }
+.gui-src-pre {
+  max-block-size: 320px;
+  overflow: auto;
+  font-size: 0.76rem;
+  line-height: 1.55;
+}
+
+.gui-term-card {
+  padding: 0;
+  overflow: hidden;
+  color-scheme: only dark;
+  background: var(--code-bg);
+  border-color: var(--code-border);
+  color: var(--code-text);
+  display: flex;
+  flex-direction: column;
+  min-block-size: 460px;
+}
+.gui-term-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.65rem;
+  padding: 0.55rem 0.8rem;
+  background: var(--code-top);
+  border-block-end: 1px solid var(--code-border);
+}
+.gui-term-cmd {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  overflow-x: auto;
+}
+.gui-term-cmd code {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  color: #c7d2fe;
+  white-space: nowrap;
+}
+.gui-dots { display: inline-flex; gap: 0.28rem; flex: none; }
+.gui-dots i { inline-size: 9px; block-size: 9px; border-radius: 50%; display: block; background: #475569; }
+.gui-dots i:nth-child(1) { background: #ef4444; }
+.gui-dots i:nth-child(2) { background: #f59e0b; }
+.gui-dots i:nth-child(3) { background: #22c55e; }
+.gui-term-meta { display: inline-flex; align-items: center; gap: 0.4rem; flex: none; }
+.gui-status-badge {
+  font-family: var(--mono);
+  font-size: 0.69rem;
+  font-weight: 800;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  background: rgb(129 140 248 / 0.18);
+  color: #c7d2fe;
+}
+.gui-status-badge.is-safe { background: rgb(34 197 94 / 0.22); color: #4ade80; }
+.gui-status-badge.is-unsafe, .gui-status-badge.is-invalid, .gui-status-badge.is-error { background: rgb(239 68 68 / 0.22); color: #f87171; }
+.gui-time-badge {
+  font-family: var(--mono);
+  font-size: 0.69rem;
+  color: var(--code-dim);
+  font-variant-numeric: tabular-nums;
+}
+.gui-term-out {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  flex: 1 1 auto;
+  overflow: auto;
+  font-family: var(--mono);
+  font-size: 0.81rem;
+  line-height: 1.58;
+  color: #e6e9f8;
+  white-space: pre;
+}
+.gui-term-out.is-safe { color: #d1fae5; }
+.gui-term-out.is-error, .gui-term-out.is-invalid { color: #fecaca; }
+.gui-term-foot {
+  padding: 0.5rem 0.85rem;
+  background: var(--code-top);
+  border-block-start: 1px solid var(--code-border);
+  font-size: 0.72rem;
+  color: var(--code-dim);
+}
+.gui-term-foot code { color: #a5b4fc; font-family: var(--mono); }
