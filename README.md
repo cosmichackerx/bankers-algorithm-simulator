@@ -25,7 +25,8 @@ Sibling projects in the same OS Simulator suite:
 - **Synchronized Code + Live Inline Values**:
   - **Simple (Pseudocode)**, **C++**, **Python**, and **JavaScript** tabs with Python Tutor-style `→` runtime badges, `Values: On / Off` toggle, and one-click copy.
 - **Standalone C++17 Implementation (`cpp/bankers.cpp`)**:
-  - Zero external dependencies; includes Safety Algorithm trace, Resource-Request Algorithm with rollback, backtracking All Safe Sequences enumerator, Classic Silberschatz preset, and interactive custom matrix input.
+  - Zero external dependencies and lab-exam friendly (`using namespace std;`, `char[]` / `const char*` + `snprintf()`, and direct `cout` printing — no `std::string` or `std::ostringstream`).
+  - Includes Safety Algorithm trace, Resource-Request Algorithm with rollback, backtracking All Safe Sequences enumerator, Classic Silberschatz preset, and interactive custom matrix input.
 - **Editable Matrices, Presets & Theme**:
   - Resize processes `n` (2–6) and resource types `m` (2–4: `A–D`), edit any cell directly, load 6 built-in presets or generate random systems, and toggle Light / Dark mode (follows OS preference by default).
 
