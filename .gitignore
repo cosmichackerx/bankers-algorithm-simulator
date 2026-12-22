@@ -1,0 +1,12 @@
+# Compiled C++ binaries
+bankers
+bankers.exe
+*.exe
+*.out
+*.obj
+*.o
+
+# OS / Editor noise
+.DS_Store
+Thumbs.db
+.vscode/

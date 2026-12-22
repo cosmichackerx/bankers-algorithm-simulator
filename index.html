@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    (function () {
+      var meta = document.querySelector('meta[name="color-scheme"]');
+      try {
+        meta.content = localStorage.getItem('bk-color-scheme') || 'light dark';
+      } catch (e) {}
+    })();
+  </script>
+  <title>Banker's Algorithm Simulator — Deadlock Avoidance &amp; C++</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/visuals.css">
+
+  <!-- Core helpers & syntax highlighter -->
+  <script src="js/core/helpers.js" defer></script>
+  <script src="js/core/highlighter.js" defer></script>
+
+  <!-- Pure Banker's Algorithm modules -->
+  <script src="js/algorithms/safety.js" defer></script>
+  <script src="js/algorithms/request.js" defer></script>
+
+  <!-- Code templates (Simple, C++, Python, JS) -->
+  <script src="js/code/safety-code.js" defer></script>
+  <script src="js/code/request-code.js" defer></script>
+
+  <!-- UI presenter & live inline code values -->
+  <script src="js/ui/step-presenter.js" defer></script>
+  <script src="js/ui/code-values.js" defer></script>
+
+  <!-- Visual diagrams -->
+  <script src="js/visuals/flow-diagram.js" defer></script>
+  <script src="js/visuals/state-diagram.js" defer></script>
+  <script src="js/visuals/pipeline-canvas.js" defer></script>
+
+  <!-- App controller -->
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <div>
+          <h1>Banker's Algorithm</h1>
+          <span class="brand-sub">Deadlock Avoidance Simulator · + C++17</span>
+        </div>
+      </div>
+
+      <nav class="tabs" role="tablist" aria-label="Banker's algorithm modes">
+        <button type="button" role="tab" id="tab-safety" class="tab" data-mode="safety" aria-selected="true" tabindex="0">Safety Check</button>
+        <button type="button" role="tab" id="tab-request" class="tab" data-mode="request" aria-selected="false" tabindex="-1">Resource Request</button>
+        <button type="button" role="tab" id="tab-sequences" class="tab" data-mode="sequences" aria-selected="false" tabindex="-1">All Safe Sequences</button>
+        <button type="button" role="tab" id="tab-pipeline" class="tab" data-mode="pipeline" aria-selected="false" tabindex="-1">Pipeline</button>
+        <button type="button" role="tab" id="tab-help" class="tab" data-mode="help" aria-selected="false" tabindex="-1">Formulas &amp; C++</button>
+      </nav>
+
+      <button type="button" id="theme-toggle" class="theme-btn" aria-label="Toggle color theme" title="Toggle light/dark theme">
+        <span class="icon-moon" aria-hidden="true">☾<span class="sr-only">Switch to dark theme</span></span>
+        <span class="icon-sun" aria-hidden="true">☀<span class="sr-only">Switch to light theme</span></span>
+      </button>
+    </header>
+
+    <!-- SHARED SIMULATOR VIEW (Safety Check / Resource Request) -->
+    <main id="sim-view">
+      <div class="panel-body">
+
+        <!-- 1. Input & Preset Bar -->
+        <section class="card input-bar" aria-label="Banker system parameters">
+          <div class="input-top">
+            <div class="input-group">
+              <label class="inline-field">
+                <span>Processes (n)</span>
+                <select id="proc-count" class="preset-select" aria-label="Number of processes">
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                  <option value="5" selected>5</option>
+                  <option value="6">6</option>
+                </select>
+              </label>
+
+              <label class="inline-field">
+                <span>Resources (m)</span>
+                <select id="res-count" class="preset-select" aria-label="Number of resource types">
+                  <option value="2">2 (A–B)</option>
+                  <option value="3" selected>3 (A–C)</option>
+                  <option value="4">4 (A–D)</option>
+                </select>
+              </label>
+
+              <select id="preset-select" class="preset-select" aria-label="Load preset example">
+                <option value="textbook">Example: Classic Textbook (Safe)</option>
+                <option value="unsafe_req">Example: Unsafe Request (P4 → Rollback)</option>
+                <option value="wait_req">Example: Low Available (P0 → Wait)</option>
+                <option value="exceed_req">Example: Exceeds Need (P1 → Error)</option>
+                <option value="unsafe_state">Example: Unsafe System (Deadlock Risk)</option>
+                <option value="four_res">Example: 4-Resource System (A–D)</option>
+              </select>
+            </div>
+
+            <div class="input-group">
+              <button type="button" id="btn-random" class="btn btn-soft">Random</button>
+              <button type="button" id="btn-apply" class="btn btn-primary">Re-run</button>
+            </div>
+          </div>
+
+          <!-- Interactive Resource-Request Controls -->
+          <div class="req-bar" id="req-bar" hidden>
+            <label class="inline-field">
+              <span>Requesting Process</span>
+              <select id="req-pid" class="preset-select" aria-label="Process making the resource request"></select>
+            </label>
+            <div class="req-inputs" id="req-inputs" aria-label="Requested resource units"></div>
+            <button type="button" id="btn-test-req" class="btn btn-primary">Test Request</button>
+            <button type="button" id="btn-commit-req" class="btn btn-ok" hidden title="Apply this safe allocation to the system matrices">Commit Granted State</button>
+          </div>
+
+          <p id="input-error" class="input-error" role="alert" hidden></p>
+        </section>
+
+        <!-- 2. Step Controls -->
+        <section class="card controls-bar" aria-label="Step controls">
+          <div class="ctrl-left">
+            <button type="button" id="btn-prev" class="btn btn-soft">◀ Back</button>
+            <button type="button" id="btn-play" class="btn btn-primary play-btn">
+              <span id="play-icon" aria-hidden="true">▶</span>
+              <span id="play-text">Auto Play</span>
+            </button>
+            <button type="button" id="btn-next" class="btn btn-soft">Next ▶</button>
+            <button type="button" id="btn-reset" class="btn btn-ghost" title="Restart from Step 0 (R)">Reset</button>
+          </div>
+
+          <div class="ctrl-mid">
+            <div class="step-dots" id="step-dots" role="group" aria-label="Simulation steps"></div>
+            <span class="step-label" id="step-label">Step 0 of 0</span>
+          </div>
+
+          <div class="ctrl-right">
+            <button type="button" id="btn-speed" class="speed-pill" title="Change auto-play speed">Speed: 1×</button>
+          </div>
+        </section>
+
+        <!-- 3. Main Side-by-Side Workspace -->
+        <div class="workspace">
+          <!-- LEFT COLUMN -->
+          <div class="left-col">
+            <section class="card story-card" aria-live="polite">
+              <div class="story-head">
+                <span class="step-badge" id="story-badge">Ready</span>
+                <h2 class="story-title" id="story-title">Ready to start</h2>
+                <span class="clock-tag" id="pass-tag">Pass 0</span>
+              </div>
+              <p class="story-desc" id="story-desc">Click <strong>Next</strong> or <strong>Auto Play</strong> to trace the Banker's Algorithm step by step.</p>
+              <div class="story-math" id="story-math" hidden></div>
+            </section>
+
+            <!-- Live Isometric Flow / Lifecycle State Diagram -->
+            <section class="card flow-card" aria-label="Real-time Banker algorithm visualization">
+              <div class="flow-mode-bar">
+                <span class="flow-mode-title">Deadlock Avoidance Visualization</span>
+                <div class="flow-mode-switch" role="group" aria-label="Diagram view">
+                  <button type="button" class="flow-mode-btn is-on" data-view="flow" aria-pressed="true">Isometric Flow</button>
+                  <button type="button" class="flow-mode-btn" data-view="state5" aria-pressed="false">State Diagram</button>
+                </div>
+              </div>
+              <div id="flow-mount"></div>
+              <div id="state5-mount" hidden></div>
+            </section>
+
+            <!-- Editable Allocation / Max / Auto-Need Matrix -->
+            <section class="card" aria-label="Editable Banker matrices">
+              <div class="mini-head">
+                <h3 id="matrix-heading">System Matrices (Allocation, Max &amp; Need = Max − Alloc)</h3>
+                <span class="muted">Edit any Allocation, Max, or Available cell directly</span>
+              </div>
+              <div class="matrix-region" tabindex="0" role="region" aria-labelledby="matrix-heading">
+                <table class="banker-matrix" id="banker-matrix">
+                  <thead id="matrix-head"></thead>
+                  <tbody id="matrix-body"></tbody>
+                </table>
+              </div>
+              <div class="vec-strip">
+                <div class="vec-box" id="avail-editor" aria-label="Available resources vector"></div>
+                <div class="vec-box" id="work-display" aria-label="Current Work vector"></div>
+                <div class="vec-box" id="total-display" aria-label="Total system resources"></div>
+              </div>
+            </section>
+
+            <!-- Step-by-Step Execution Trace -->
+            <section class="card trace-card" aria-label="Step-by-step execution trace">
+              <div class="mini-head">
+                <h3>Execution Order (Summary)</h3>
+                <span class="muted">Click any step to jump</span>
+              </div>
+              <div class="trace-order-strip" id="trace-order-strip" role="group" aria-label="Trace step strip"></div>
+
+              <div class="mini-head">
+                <h3 id="trace-heading">Step-by-Step Banker's Trace</h3>
+                <span class="muted" id="trace-hint">Safety Algorithm</span>
+              </div>
+              <div class="trace-wrap" tabindex="0" role="region" aria-labelledby="trace-heading">
+                <table class="simple-table trace-table">
+                  <thead>
+                    <tr>
+                      <th>Step</th>
+                      <th>Pass</th>
+                      <th>Proc</th>
+                      <th>Need</th>
+                      <th>Work Before</th>
+                      <th>Status</th>
+                      <th>Action</th>
+                      <th>Work After</th>
+                    </tr>
+                  </thead>
+                  <tbody id="trace-body"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- Live Metrics Strip -->
+            <section class="card stats-strip" aria-label="Banker algorithm statistics">
+              <div class="stat-box">
+                <span class="stat-lbl">System Status</span>
+                <strong class="stat-val" id="stat-state">READY</strong>
+              </div>
+              <div class="stat-box">
+                <span class="stat-lbl">Safe Sequence</span>
+                <strong class="stat-val" id="stat-seq">⟨ ⟩</strong>
+              </div>
+              <div class="stat-box">
+                <span class="stat-lbl">Passes</span>
+                <strong class="stat-val" id="stat-passes">0</strong>
+              </div>
+              <div class="stat-box">
+                <span class="stat-lbl">Skipped Checks</span>
+                <strong class="stat-val" id="stat-skips">0</strong>
+              </div>
+            </section>
+          </div>
+
+          <!-- RIGHT COLUMN: Synchronized Code (+ C++!) -->
+          <aside class="right-col" aria-label="Synchronized source code">
+            <section class="card code-card">
+              <div class="code-top">
+                <div class="lang-switch" role="tablist" aria-label="Code language">
+                  <button type="button" role="tab" class="lang-btn" data-lang="pseudo" aria-selected="true" tabindex="0">Simple</button>
+                  <button type="button" role="tab" class="lang-btn" data-lang="cpp" aria-selected="false" tabindex="-1">C++</button>
+                  <button type="button" role="tab" class="lang-btn" data-lang="python" aria-selected="false" tabindex="-1">Python</button>
+                  <button type="button" role="tab" class="lang-btn" data-lang="js" aria-selected="false" tabindex="-1">JS</button>
+                </div>
+                <div class="code-actions">
+                  <button type="button" id="btn-live-vals" class="copy-btn is-on" aria-pressed="true">Values: On</button>
+                  <button type="button" id="btn-copy" class="copy-btn">Copy</button>
+                </div>
+              </div>
+              <pre class="code-pre"><code id="code-body"></code></pre>
+              <div class="vars-bar" id="vars-bar" aria-label="Current variable values"></div>
+            </section>
+          </aside>
+        </div>
+      </div>
+    </main>
+
+    <!-- ALL SAFE SEQUENCES VIEW -->
+    <section id="sequences-view" hidden>
+      <div class="panel-body">
+        <div class="card help-card">
+          <h2>All Valid Safe Execution Sequences</h2>
+          <p class="muted" id="seq-summary">Enumerated by backtracking across your current Allocation, Max, and Available matrices.</p>
+          <div class="seq-grid" id="seq-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE PIPELINE VIEW -->
+    <section id="pipeline-view" hidden>
+      <div class="panel-body">
+        <section class="card pl-topbar" aria-label="Pipeline controls">
+          <div class="ctrl-left">
+            <button type="button" id="pl-prev" class="btn btn-soft">◀ Back</button>
+            <button type="button" id="pl-play" class="btn btn-primary play-btn">
+              <span id="pl-play-icon" aria-hidden="true">▶</span>
+              <span id="pl-play-text">Auto Play</span>
+            </button>
+            <button type="button" id="pl-next" class="btn btn-soft">Next ▶</button>
+            <button type="button" id="pl-reset" class="btn btn-ghost">Reset</button>
+          </div>
+          <div class="pl-top-mid">
+            <span class="step-badge" id="pl-story-badge">Ready</span>
+            <strong class="pl-story-title" id="pl-story-title">Ready to start</strong>
+            <span class="clock-tag" id="pl-pass-tag">Pass 0</span>
+            <span class="step-label" id="pl-step-label">Step 0 of 0</span>
+          </div>
+          <div class="pl-top-right">
+            <label class="algo-opt">
+              Mode
+              <select id="pl-algo-sel" class="preset-select" aria-label="Pipeline algorithm mode">
+                <option value="safety">Safety Check</option>
+                <option value="request">Resource Request</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <section class="card pl-card" aria-label="Interactive Banker pipeline">
+          <div id="pipeline-mount"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- FORMULAS & STANDALONE C++ VIEW -->
+    <section id="help-view" hidden>
+      <div class="panel-body">
+        <div class="card help-card">
+          <h2>Standalone C++17 Implementation (<code>cpp/bankers.cpp</code>)</h2>
+          <p class="muted">This repository ships a complete, dependency-free C++17 console implementation covering the Safety Algorithm, Resource-Request Algorithm (with rollback), and backtracking enumeration of all safe sequences.</p>
+          <div class="cpp-box">
+            <pre># Compile with GCC or Clang (C++17)
+g++ -std=c++17 -O2 -Wall -Wextra cpp/bankers.cpp -o bankers
+
+# Run (supports Classic Preset or Custom Interactive Input)
+./bankers</pre>
+          </div>
+          <div style="margin-block-start:0.65rem; display:flex; flex-wrap:wrap; gap:0.5rem;">
+            <a class="btn btn-primary" href="cpp/bankers.cpp" download="bankers.cpp">Download cpp/bankers.cpp</a>
+            <button type="button" class="btn btn-soft" id="btn-copy-cmd">Copy Compile Command</button>
+          </div>
+        </div>
+
+        <div class="card help-card">
+          <h2>Core Banker's Algorithm Formulas</h2>
+          <div class="formula-list">
+            <div class="f-item"><strong>Need Matrix</strong><code>Need[i][j] = Max[i][j] − Allocation[i][j]</code><span>Remaining resources process P<sub>i</sub> may still request to finish.</span></div>
+            <div class="f-item"><strong>Total Resources</strong><code>Total[j] = Available[j] + Σ Allocation[i][j]</code><span>Conservation invariant: final Work after all finish equals Total.</span></div>
+            <div class="f-item"><strong>Safety Condition</strong><code>Finish[i] == false ∧ Need[i] ≤ Work</code><span>If true, P<sub>i</sub> completes and releases <code>Work += Allocation[i]</code>.</span></div>
+            <div class="f-item"><strong>Resource Request</strong><code>Req ≤ Need[i] ∧ Req ≤ Available</code><span>Then pretend to allocate and accept only if the new state is SAFE.</span></div>
+          </div>
+        </div>
+
+        <div class="card help-card">
+          <h2>Safe vs Unsafe vs Deadlock</h2>
+          <div class="formula-list">
+            <div class="f-item"><strong>Safe State</strong><span>Guaranteed deadlock-free</span><span>At least one execution sequence allows every process to finish with available resources.</span></div>
+            <div class="f-item"><strong>Unsafe State</strong><span>Deadlock possible (not certain)</span><span>No guaranteed safe sequence exists. Banker's refuses requests that enter this state.</span></div>
+            <div class="f-item"><strong>Deadlock</strong><span>Subset of unsafe states</span><span>Every process in a cycle is blocked waiting for resources held by another process in the cycle.</span></div>
+            <div class="f-item"><strong>4 Coffman Conditions</strong><span>Mutual excl · Hold &amp; wait · No preempt · Circular wait</span><span>Banker's prevents deadlock dynamically by avoiding unsafe allocation states.</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>
