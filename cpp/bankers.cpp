@@ -153,9 +153,9 @@ void printMatrices(const BankerState& s) {
     cout << "\n+------+";
     for (int g = 0; g < 3; g++) { printDashes(width); cout << "+"; }
 
-    cout << "\n| Proc | " << left << setw(s.m * 3) << "Allocation"
+    cout << "\n| Proc | " << left << setw(s.m * 3) << "Alloc"
          << " | " << setw(s.m * 3) << "Max"
-         << " | " << setw(s.m * 3) << "Need (Max-Alloc)" << " |\n";
+         << " | " << setw(s.m * 3) << "Need" << " |\n";
 
     cout << "|      | ";
     for (int g = 0; g < 3; g++) {

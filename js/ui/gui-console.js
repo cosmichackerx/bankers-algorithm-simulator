@@ -315,7 +315,7 @@
     var border = '+------+' + repeatDash(gw) + '+' + repeatDash(gw) + '+' + repeatDash(gw) + '+';
     out.push('');
     out.push(border);
-    out.push('| Proc | ' + padRight('Allocation', m * 3) + ' | ' + padRight('Max', m * 3) + ' | ' + padRight('Need (Max-Alloc)', m * 3) + ' |');
+    out.push('| Proc | ' + padRight('Alloc', m * 3) + ' | ' + padRight('Max', m * 3) + ' | ' + padRight('Need', m * 3) + ' |');
     var subHdr = '|      | ';
     for (var g = 0; g < 3; g++) {
       for (var r = 0; r < m; r++) subHdr += padRight(String.fromCharCode(65 + r), 3);
