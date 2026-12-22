@@ -719,3 +719,104 @@
   color: var(--code-dim);
 }
 .gui-term-foot code { color: #a5b4fc; font-family: var(--mono); }
+
+/* Visual GUI Text-Box Matrix Editor inside GUI Interface tab */
+.gui-form-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+.gui-dim-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0.9rem;
+  padding: 0.48rem 0.65rem;
+  border-radius: 10px;
+  background: var(--soft);
+  border: 1px solid var(--border);
+}
+.gui-matrices-mount {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.65rem;
+}
+.gui-mat-box {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.52rem 0.62rem;
+  background: var(--soft);
+  overflow-x: auto;
+}
+.gui-mat-title {
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin-block-end: 0.4rem;
+}
+.gui-mat-title.is-alloc { color: #0284c7; }
+.gui-mat-title.is-max { color: #7c3aed; }
+.gui-mat-tbl {
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+}
+.gui-mat-tbl th {
+  font-size: 0.69rem;
+  font-weight: 800;
+  color: var(--muted);
+  padding: 0.16rem 0.24rem;
+  text-align: center;
+}
+.gui-mat-tbl td { padding: 0.15rem 0.16rem; }
+.gui-cell-in {
+  inline-size: 46px;
+  padding: 0.28rem 0.25rem;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.gui-cell-in:focus {
+  border-color: var(--accent);
+  outline: 2px solid color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.gui-cell-in.is-bad {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.gui-avail-mount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.6rem;
+  padding: 0.5rem 0.68rem;
+  border-radius: 10px;
+  background: var(--soft);
+  border: 1px solid var(--border);
+}
+.gui-avail-lbl {
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--accent);
+  margin-inline-end: 0.2rem;
+}
+.gui-avail-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.24rem;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+}

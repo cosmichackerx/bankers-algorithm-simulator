@@ -557,7 +557,7 @@
         renderGuiSource();
         if (!guiInitialized) {
           guiInitialized = true;
-          guiStdin.value = BankerGuiConsole.fmtStateToStdin(state);
+          loadGuiState(state, reqPid, reqVec);
           runGuiConsole();
         }
       } else if (tabMode === 'sequences') {
@@ -778,7 +778,140 @@
   var guiExitBadge = $('gui-exit-badge');
   var guiTimeBadge = $('gui-time-badge');
   var guiTermOut = $('gui-term-out');
+  var guiFormWrap = $('gui-form-wrap');
+  var guiRawWrap = $('gui-raw-wrap');
+  var guiNIn = $('gui-n-in');
+  var guiMIn = $('gui-m-in');
+  var guiMatricesMount = $('gui-matrices-mount');
+  var guiAvailMount = $('gui-avail-mount');
+  var guiFormErr = $('gui-form-err');
+  var guiInMode = 'gui';
+  var guiState = cloneState(BankerSim.presets.textbook.state);
   var fullCppCache = null;
+
+  function guiResLabel(j) {
+    return H.RES_NAMES[j] || ('R' + j);
+  }
+
+  function syncGuiStateToStdin() {
+    var n = Number(guiNIn.value);
+    var m = Number(guiMIn.value);
+    if (!Number.isInteger(n) || !Number.isInteger(m) || n <= 0 || m <= 0) {
+      guiStdin.value = (isNaN(n) ? 0 : n) + '\n' + (isNaN(m) ? 0 : m);
+      return;
+    }
+    guiStdin.value = BankerGuiConsole.fmtStateToStdin(guiState);
+  }
+
+  function renderGuiBoxes() {
+    var n = Number(guiNIn.value);
+    var m = Number(guiMIn.value);
+    if (!Number.isInteger(n) || !Number.isInteger(m) || n <= 0 || m <= 0) {
+      guiMatricesMount.innerHTML = '<div class="muted" style="padding:0.4rem 0.2rem;">Enter n ≥ 1 and m ≥ 1 (or click <strong>▶ Run C++</strong> to test <code>Invalid input!</code>).</div>';
+      guiAvailMount.innerHTML = '';
+      syncGuiStateToStdin();
+      return;
+    }
+
+    var rHdr = '<tr><th></th>';
+    for (var h = 0; h < m; h++) rHdr += '<th>' + guiResLabel(h) + '</th>';
+    rHdr += '</tr>';
+
+    function buildMatTable(kind, title, titleCls, mat) {
+      var rows = '';
+      for (var i = 0; i < n; i++) {
+        rows += '<tr><th>P' + i + '</th>';
+        for (var j = 0; j < m; j++) {
+          var bad = guiState.allocation[i][j] > guiState.max[i][j];
+          rows += '<td><input type="number" class="gui-cell-in' + (bad ? ' is-bad' : '') +
+            '" data-gmat="' + kind + '" data-gi="' + i + '" data-gj="' + j +
+            '" value="' + mat[i][j] + '" aria-label="' + title + ' P' + i + ' ' + guiResLabel(j) + '"></td>';
+        }
+        rows += '</tr>';
+      }
+      return '<div class="gui-mat-box"><div class="gui-mat-title ' + titleCls + '">' + title + '</div>' +
+        '<table class="gui-mat-tbl"><thead>' + rHdr + '</thead><tbody>' + rows + '</tbody></table></div>';
+    }
+
+    guiMatricesMount.innerHTML =
+      buildMatTable('alloc', 'Allocation Matrix', 'is-alloc', guiState.allocation) +
+      buildMatTable('max', 'Maximum Matrix', 'is-max', guiState.max);
+
+    var avHtml = '<span class="gui-avail-lbl">Available:</span>';
+    for (var k = 0; k < m; k++) {
+      avHtml += '<label class="gui-avail-item">' + guiResLabel(k) +
+        '<input type="number" class="gui-cell-in" data-gav="' + k +
+        '" value="' + guiState.available[k] + '" aria-label="Available ' + guiResLabel(k) + '"></label>';
+    }
+    guiAvailMount.innerHTML = avHtml;
+    syncGuiStateToStdin();
+  }
+
+  function resizeGuiState(rawN, rawM) {
+    var n = Math.max(0, Math.min(10, Math.floor(Number(rawN) || 0)));
+    var m = Math.max(0, Math.min(6, Math.floor(Number(rawM) || 0)));
+    guiNIn.value = String(n);
+    guiMIn.value = String(m);
+    if (n > 0 && m > 0) {
+      var alloc = [], max = [];
+      for (var i = 0; i < n; i++) {
+        var ar = [], mr = [];
+        for (var j = 0; j < m; j++) {
+          var av = (guiState.allocation[i] && guiState.allocation[i][j] != null) ? guiState.allocation[i][j] : 0;
+          var mv = (guiState.max[i] && guiState.max[i][j] != null) ? guiState.max[i][j] : Math.max(av, 2);
+          ar.push(av);
+          mr.push(mv);
+        }
+        alloc.push(ar);
+        max.push(mr);
+      }
+      var avail = [];
+      for (var k = 0; k < m; k++) avail.push(guiState.available[k] != null ? guiState.available[k] : 2);
+      guiState = { allocation: alloc, max: max, available: avail };
+    }
+    guiFormErr.hidden = true;
+    renderGuiBoxes();
+    runGuiConsole();
+  }
+
+  function loadGuiState(st, rPid, rVec) {
+    guiState = cloneState(st);
+    guiNIn.value = String(st.allocation.length);
+    guiMIn.value = String(st.available.length);
+    if (rPid != null) guiReqPid.value = String(rPid);
+    if (rVec != null) guiReqVec.value = rVec.join(' ');
+    guiFormErr.hidden = true;
+    renderGuiBoxes();
+  }
+
+  function parseRawIntoGuiState() {
+    var parts = String(guiStdin.value || '').trim().split(/[\s,]+/).filter(Boolean);
+    if (parts.length < 2 || !parts.every(function (t) { return /^-?\d+$/.test(t); })) {
+      return { ok: false, error: 'Raw stdin must contain integers (n m, Allocation, Max, Available).' };
+    }
+    var nums = parts.map(function (t) { return parseInt(t, 10); });
+    var n = nums[0], m = nums[1];
+    if (n <= 0 || m <= 0) {
+      guiNIn.value = String(Math.max(0, n));
+      guiMIn.value = String(Math.max(0, m));
+      return { ok: true, dimOnly: true };
+    }
+    if (n > 10 || m > 6) {
+      return { ok: false, error: 'GUI Boxes support n up to 10 and m up to 6. Stay in Raw stdin for larger inputs.' };
+    }
+    var needTok = n * m * 2 + m;
+    if (nums.length - 2 < needTok) {
+      return { ok: false, error: 'Need ' + needTok + ' values after n=' + n + ', m=' + m + ' to fill GUI Boxes.' };
+    }
+    var p = 2, alloc = [], max = [], avail = [];
+    for (var i = 0; i < n; i++) { var ar = []; for (var j = 0; j < m; j++) ar.push(nums[p++]); alloc.push(ar); }
+    for (var r = 0; r < n; r++) { var mr = []; for (var c = 0; c < m; c++) mr.push(nums[p++]); max.push(mr); }
+    for (var k = 0; k < m; k++) avail.push(nums[p++]);
+    guiState = { allocation: alloc, max: max, available: avail };
+    guiNIn.value = String(n);
+    guiMIn.value = String(m);
+    return { ok: true };
+  }
 
   function renderCodeLinesInto(targetEl, srcText) {
     var lines = String(srcText || '').split('\n');
@@ -839,7 +972,68 @@
     renderGuiSource();
     runGuiConsole();
   });
-  $('gui-run-btn').addEventListener('click', runGuiConsole);
+  document.querySelectorAll('.gui-in-mode-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var mode = btn.dataset.inmode;
+      if (mode === guiInMode) return;
+      if (mode === 'gui') {
+        var parsed = parseRawIntoGuiState();
+        if (!parsed.ok) {
+          guiFormErr.textContent = parsed.error;
+          guiFormErr.hidden = false;
+          return;
+        }
+        guiFormErr.hidden = true;
+        renderGuiBoxes();
+      } else {
+        syncGuiStateToStdin();
+        guiFormErr.hidden = true;
+      }
+      guiInMode = mode;
+      document.querySelectorAll('.gui-in-mode-btn').forEach(function (o) {
+        var on = o === btn;
+        o.classList.toggle('is-on', on);
+        o.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      guiFormWrap.hidden = mode !== 'gui';
+      guiRawWrap.hidden = mode !== 'raw';
+    });
+  });
+  guiNIn.addEventListener('change', function () { resizeGuiState(guiNIn.value, guiMIn.value); });
+  guiMIn.addEventListener('change', function () { resizeGuiState(guiNIn.value, guiMIn.value); });
+  guiMatricesMount.addEventListener('input', function (e) {
+    var inp = e.target.closest('.gui-cell-in');
+    if (!inp) return;
+    var i = Number(inp.dataset.gi), j = Number(inp.dataset.gj);
+    var v = parseInt(inp.value, 10);
+    if (isNaN(v)) return;
+    if (inp.dataset.gmat === 'alloc') guiState.allocation[i][j] = v;
+    else guiState.max[i][j] = v;
+    var bad = guiState.allocation[i][j] > guiState.max[i][j];
+    var pairA = guiMatricesMount.querySelector('[data-gmat="alloc"][data-gi="' + i + '"][data-gj="' + j + '"]');
+    var pairM = guiMatricesMount.querySelector('[data-gmat="max"][data-gi="' + i + '"][data-gj="' + j + '"]');
+    if (pairA) pairA.classList.toggle('is-bad', bad);
+    if (pairM) pairM.classList.toggle('is-bad', bad);
+    syncGuiStateToStdin();
+    runGuiConsole();
+  });
+  guiAvailMount.addEventListener('input', function (e) {
+    var inp = e.target.closest('.gui-cell-in');
+    if (!inp) return;
+    var v = parseInt(inp.value, 10);
+    if (isNaN(v)) return;
+    guiState.available[Number(inp.dataset.gav)] = v;
+    syncGuiStateToStdin();
+    runGuiConsole();
+  });
+  guiReqChk.addEventListener('change', runGuiConsole);
+  guiAllChk.addEventListener('change', runGuiConsole);
+  guiReqPid.addEventListener('change', runGuiConsole);
+  guiReqVec.addEventListener('change', runGuiConsole);
+  $('gui-run-btn').addEventListener('click', function () {
+    if (guiInMode === 'gui') syncGuiStateToStdin();
+    runGuiConsole();
+  });
   $('gui-clear-btn').addEventListener('click', function () {
     guiTermOut.textContent = 'Output cleared. Click "▶ Run C++" to execute again.';
     guiTermOut.className = 'gui-term-out';
@@ -848,24 +1042,19 @@
     guiTimeBadge.textContent = '0 ms';
   });
   $('gui-sync-btn').addEventListener('click', function () {
-    guiStdin.value = BankerGuiConsole.fmtStateToStdin(state);
-    guiReqPid.value = String(reqPid);
-    guiReqVec.value = reqVec.join(' ');
+    loadGuiState(state, reqPid, reqVec);
     runGuiConsole();
   });
   $('gui-preset-safe').addEventListener('click', function () {
-    guiStdin.value = BankerGuiConsole.fmtStateToStdin(BankerSim.presets.textbook.state);
-    guiReqPid.value = '1'; guiReqVec.value = '1 0 2';
+    loadGuiState(BankerSim.presets.textbook.state, 1, [1, 0, 2]);
     runGuiConsole();
   });
   $('gui-preset-unsafe').addEventListener('click', function () {
-    guiStdin.value = BankerGuiConsole.fmtStateToStdin(BankerSim.presets.unsafe_state.state);
-    guiReqPid.value = '0'; guiReqVec.value = '1 0 0';
+    loadGuiState(BankerSim.presets.unsafe_state.state, 0, [1, 0, 0]);
     runGuiConsole();
   });
   $('gui-preset-4res').addEventListener('click', function () {
-    guiStdin.value = BankerGuiConsole.fmtStateToStdin(BankerSim.presets.four_res.state);
-    guiReqPid.value = '1'; guiReqVec.value = '0 4 2 0';
+    loadGuiState(BankerSim.presets.four_res.state, 1, [0, 4, 2, 0]);
     runGuiConsole();
   });
   guiCopySrc.addEventListener('click', function () {

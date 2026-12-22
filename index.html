@@ -14,7 +14,7 @@
   </script>
   <title>Banker's Algorithm Simulator — Deadlock Avoidance &amp; C++</title>
   <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/components.css?v=2">
+  <link rel="stylesheet" href="css/components.css?v=3">
   <link rel="stylesheet" href="css/visuals.css">
 
   <!-- Core helpers & syntax highlighter -->
@@ -40,7 +40,7 @@
   <script src="js/visuals/pipeline-canvas.js" defer></script>
 
   <!-- App controller -->
-  <script src="js/app.js?v=2" defer></script>
+  <script src="js/app.js?v=3" defer></script>
 </head>
 <body>
   <div class="app">
@@ -342,12 +342,39 @@
         <div class="gui-grid">
           <!-- LEFT: Stdin Input + Source Code Preview -->
           <div class="gui-col">
-            <section class="card gui-input-card" aria-label="Standard input editor">
+            <section class="card gui-input-card" aria-label="C++ program input editor">
               <div class="mini-head">
-                <h3>Input (<code>stdin</code>)</h3>
-                <span class="muted">Format: <code>n m</code> → Allocation → Max → Available · <code>Ctrl+Enter</code> to run</span>
+                <h3>Program Input</h3>
+                <div class="flow-mode-switch" role="group" aria-label="Input mode">
+                  <button type="button" class="flow-mode-btn gui-in-mode-btn is-on" data-inmode="gui" aria-pressed="true">GUI Boxes</button>
+                  <button type="button" class="flow-mode-btn gui-in-mode-btn" data-inmode="raw" aria-pressed="false">Raw stdin</button>
+                </div>
               </div>
-              <textarea id="gui-stdin" class="gui-stdin" rows="11" spellcheck="false" aria-label="Standard input values for the C++ program"></textarea>
+
+              <!-- Visual GUI Text-Box Editor -->
+              <div id="gui-form-wrap" class="gui-form-wrap">
+                <div class="gui-dim-row">
+                  <label class="inline-field">
+                    <span>Processes (n)</span>
+                    <input type="number" id="gui-n-in" class="req-num" min="0" max="10" value="5" aria-label="Number of processes">
+                  </label>
+                  <label class="inline-field">
+                    <span>Resources (m)</span>
+                    <input type="number" id="gui-m-in" class="req-num" min="0" max="6" value="3" aria-label="Number of resource types">
+                  </label>
+                  <span class="muted">Edit any box below — updates output live &amp; syncs to Raw <code>stdin</code></span>
+                </div>
+
+                <div id="gui-matrices-mount" class="gui-matrices-mount"></div>
+                <div id="gui-avail-mount" class="gui-avail-mount"></div>
+              </div>
+
+              <!-- Raw stdin Editor (synced two-way with GUI Boxes) -->
+              <div id="gui-raw-wrap" hidden>
+                <p class="muted" style="margin:0 0 0.4rem;">Format: <code>n m</code> → Allocation → Max → Available · <code>Ctrl+Enter</code> to run</p>
+                <textarea id="gui-stdin" class="gui-stdin" rows="10" spellcheck="false" aria-label="Standard input values for the C++ program"></textarea>
+              </div>
+              <p id="gui-form-err" class="input-error" role="alert" hidden></p>
 
               <div class="gui-full-opts" id="gui-full-opts" hidden>
                 <label class="gui-chk">
